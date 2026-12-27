@@ -1,0 +1,38 @@
+.app-statusbar {
+  height: var(--statusbar-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  font-size: 12px;
+  font-family: var(--font-mono);
+  color: var(--text-secondary);
+  border-top: 1px solid var(--border-color);
+  z-index: 100;
+  user-select: text;
+}
+
+.statusbar-section {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.statusbar-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.statusbar-label {
+  color: var(--text-muted);
+}
+
+.statusbar-value {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.statusbar-accent {
+  color: var(--accent-primary);
+}

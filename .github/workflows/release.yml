@@ -1,0 +1,75 @@
+name: Release YamaView3D
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish-tauri:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: 'ubuntu-22.04'
+            args: ''
+          - platform: 'windows-latest'
+            args: ''
+
+    runs-on: ${{ matrix.platform }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust build cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: Install Linux system dependencies
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf rpm
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Build & Upload Tauri Release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: 'YamaView3D v__VERSION__'
+          releaseBody: |
+            ## YamaView3D v__VERSION__
+
+            次世代 2D/3D 山岳地形ビューア・GPXルート解析アプリケーション
+
+            ### 配布ファイルについて
+            - **Linux 版（`.deb` / `.AppImage` / `.rpm`）**: 実機動作確認済み（Ubuntu 22.04 以降推奨）
+              - Ubuntu / Debian 系では `.deb` パッケージ（`sudo apt install ./YamaView3D_*.deb`）を推奨します。
+              - `.AppImage` を Ubuntu 24.04 等で起動する場合は `libfuse2`（`sudo apt install libfuse2t64`）が必要です。
+            - **Windows 版（`.msi` / `-setup.exe`）**: ⚠️ **Experimental（実機未検証のテストビルド）**
+              - CI（GitHub Actions）による自動ビルド成果物であり、開発環境での Windows 実機検証は未実施です。動作報告や不具合があれば [Issues](https://github.com/ramu2141/yamaview3d/issues) までお知らせください。
+          releaseDraft: true
+          prerelease: false
+          args: ${{ matrix.args }}
